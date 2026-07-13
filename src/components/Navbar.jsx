@@ -1,6 +1,6 @@
-/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 */
 import React, { useState, useEffect } from 'react';
 import { Menu, X } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 export default function Navbar() {
   const [activeSection, setActiveSection] = useState('hero');
@@ -9,23 +9,29 @@ export default function Navbar() {
 
   useEffect(() => {
     const handleScroll = () => {
-      // 1. Calculate active section
-      const sections = ['hero', 'about', 'categories', 'showcase', 'process', 'contact'];
-      const scrollPosition = window.scrollY + 120; // offset for sticky header
+      // Check if at the absolute bottom of the page
+      const isAtBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 20;
 
-      for (const section of sections) {
-        const el = document.getElementById(section);
-        if (el) {
-          const top = el.offsetTop;
-          const height = el.offsetHeight;
-          if (scrollPosition >= top && scrollPosition < top + height) {
-            setActiveSection(section);
-            break;
+      if (isAtBottom) {
+        setActiveSection('cta');
+      } else {
+        const sections = ['hero', 'about', 'services', 'featured-work', 'process', 'cta'];
+        // Loop in reverse order to identify the lowest active section in the viewport
+        for (let i = sections.length - 1; i >= 0; i--) {
+          const section = sections[i];
+          const el = document.getElementById(section);
+          if (el) {
+            const rect = el.getBoundingClientRect();
+            // Trigger trigger threshold (150px offset from the top of the viewport)
+            if (rect.top <= 150) {
+              setActiveSection(section);
+              break;
+            }
           }
         }
       }
 
-      // 2. Calculate scroll progress percentage
+      // Calculate scroll progress percentage
       const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
       const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
       const scrolled = height > 0 ? (winScroll / height) * 100 : 0;
@@ -42,30 +48,30 @@ export default function Navbar() {
     const el = document.getElementById(sectionId);
     if (el) {
       const offset = 72; // height of sticky header
-      const bodyRect = document.body.getBoundingClientRect().top;
-      const elementRect = el.getBoundingClientRect().top;
-      const elementPosition = elementRect - bodyRect;
+      const rect = el.getBoundingClientRect();
+      const elementPosition = rect.top + window.scrollY;
       const offsetPosition = elementPosition - offset;
 
       window.scrollTo({
         top: offsetPosition,
         behavior: 'smooth'
       });
+      setActiveSection(sectionId);
     }
   };
 
   const navItems = [
     { label: 'About', target: 'about' },
-    { label: 'Services', target: 'categories' },
-    { label: 'Work', target: 'showcase' },
-    { label: 'Contact', target: 'contact' }
+    { label: 'Services', target: 'services' },
+    { label: 'Work', target: 'featured-work' },
+    { label: 'Contact', target: 'cta' }
   ];
 
   return (
     <header className="navbar-header" style={headerStyles}>
       <div className="container" style={navContainerStyles}>
         
-        {/* Left Side: Brand Logo & Status System */}
+        {/* Left Side: Brand Logo */}
         <div style={leftColStyles}>
           <a 
             href="#hero" 
@@ -75,14 +81,6 @@ export default function Navbar() {
           >
             CONVERGE<span style={logoMarkStyles}>®</span>
           </a>
-          
-          <div style={coordsWrapStyles} className="desktop-coords">
-            <span style={coordsTextStyles}>[ 22.5726° N, 88.3639° E ]</span>
-            <span className="status-indicator" style={statusIndStyles}>
-              <span className="pulsing-dot" style={pulsingDotStyles}></span>
-              <span style={statusTextStyles}>ONLINE</span>
-            </span>
-          </div>
         </div>
 
         {/* Center/Right: Desktop Navigation */}
@@ -97,11 +95,27 @@ export default function Navbar() {
                 style={{
                   ...navLinkStyles,
                   color: isActive ? 'var(--color-accent)' : 'var(--color-text-secondary)',
-                  fontWeight: isActive ? '600' : '400'
+                  fontWeight: isActive ? '600' : '400',
+                  position: 'relative'
                 }}
                 onClick={(e) => handleLinkClick(e, item.target)}
               >
-                {item.label}
+                <span>{item.label}</span>
+                {isActive && (
+                  <motion.span
+                    layoutId="activeNavIndicator"
+                    style={{
+                      position: 'absolute',
+                      bottom: '-2px',
+                      left: 0,
+                      right: 0,
+                      height: '2px',
+                      backgroundColor: 'var(--color-accent)',
+                      borderRadius: '1px'
+                    }}
+                    transition={{ type: 'spring', stiffness: 350, damping: 25 }}
+                  />
+                )}
               </a>
             );
           })}
@@ -131,16 +145,16 @@ export default function Navbar() {
                     style={{
                       ...mobileNavLinkStyles,
                       color: isActive ? 'var(--color-accent)' : 'var(--color-text-secondary)',
+                      position: 'relative'
                     }}
                     onClick={(e) => handleLinkClick(e, item.target)}
                   >
-                    {item.label.toUpperCase()}
+                    <span>{item.label.toUpperCase()}</span>
                   </a>
                 );
               })}
               <div style={mobileOverlayFooterStyles}>
                 <p style={{ fontSize: '13px', fontFamily: 'var(--font-sans)', fontWeight: '600', color: 'var(--color-text-primary)' }}>hello@convergedigitals.com</p>
-                <p style={{ fontSize: '11px', marginTop: '6px', letterSpacing: '0.05em' }}>[ 22.5726° N, 88.3639° E ]</p>
               </div>
             </div>
           </div>

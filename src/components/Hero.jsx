@@ -1,9 +1,59 @@
-/* Hallmark · macrostructure: Workbench · nav: N5 · footer: Ft5 · contrast: pass (40-41) · slop: pass (42-45) */
-import React, { useState } from 'react';
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 */
+import React, { useState, useRef, useEffect } from 'react';
 import { ArrowDown } from 'lucide-react';
+import { motion } from 'framer-motion';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
+
+gsap.registerPlugin(useGSAP);
 
 export default function Hero() {
   const [activeTab, setActiveTab] = useState('code');
+  const containerRef = useRef(null);
+  const buttonRef = useRef(null);
+  
+  // State for magnetic button attraction
+  const [btnCoords, setBtnCoords] = useState({ x: 0, y: 0 });
+
+  // GSAP Entrance Animations
+  useGSAP(() => {
+    const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+
+    // Stagger character words
+    tl.from('.hero-badge-reveal', {
+      opacity: 0,
+      y: 10,
+      duration: 0.6,
+      delay: 0.2
+    })
+    .from('.hero-title-word', {
+      opacity: 0,
+      y: 35,
+      stagger: 0.12,
+      duration: 0.8
+    }, '-=0.4')
+    .from('.hero-switcher-reveal', {
+      opacity: 0,
+      y: 12,
+      duration: 0.6
+    }, '-=0.4')
+    .from('.hero-desc-reveal', {
+      opacity: 0,
+      y: 15,
+      duration: 0.6
+    }, '-=0.5')
+    .from('.hero-btn-reveal', {
+      opacity: 0,
+      scale: 0.95,
+      duration: 0.5
+    }, '-=0.4')
+    .from('.showcase-frame-container', {
+      opacity: 0,
+      scale: 0.98,
+      y: 15,
+      duration: 0.8
+    }, '-=0.6');
+  }, { scope: containerRef });
 
   const handleScrollToWork = (e) => {
     e.preventDefault();
@@ -20,6 +70,24 @@ export default function Hero() {
         behavior: 'smooth'
       });
     }
+  };
+
+  // Magnetic Button Cursor Tracking
+  const handleButtonMouseMove = (e) => {
+    if (!buttonRef.current) return;
+    const rect = buttonRef.current.getBoundingClientRect();
+    // Find center point coordinates of the button
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    // Calculate cursor delta
+    const deltaX = e.clientX - centerX;
+    const deltaY = e.clientY - centerY;
+    // Pull factor (pull 25% of cursor offset)
+    setBtnCoords({ x: deltaX * 0.25, y: deltaY * 0.25 });
+  };
+
+  const handleButtonMouseLeave = () => {
+    setBtnCoords({ x: 0, y: 0 });
   };
 
   const tabContent = {
@@ -55,22 +123,63 @@ export default function Hero() {
   const current = tabContent[activeTab];
 
   return (
-    <section id="hero" className="theme-dark" style={heroSectionStyles}>
+    <section id="hero" className="theme-dark" style={heroSectionStyles} ref={containerRef}>
       
-      {/* Dynamic Switcher Content */}
+      {/* 🔮 Framer Motion Ambient Background Glowing Orbs */}
+      <div style={backgroundOrbsWrapperStyles}>
+        {/* Orb 1: Swiss Red (Top Right) */}
+        <motion.div
+          style={redOrbStyles}
+          animate={{
+            x: [0, 40, -30, 0],
+            y: [0, -40, 30, 0],
+            scale: [1, 1.1, 0.9, 1]
+          }}
+          transition={{
+            duration: 22,
+            repeat: Infinity,
+            ease: 'easeInOut'
+          }}
+        />
+
+        {/* Orb 2: Slate Purple (Bottom Left) */}
+        <motion.div
+          style={purpleOrbStyles}
+          animate={{
+            x: [0, -30, 45, 0],
+            y: [0, 35, -25, 0],
+            scale: [1, 0.9, 1.1, 1]
+          }}
+          transition={{
+            duration: 28,
+            repeat: Infinity,
+            ease: 'easeInOut'
+          }}
+        />
+      </div>
+
+      {/* Dynamic Content Container */}
       <div className="container hero-content-wrap" style={heroContainerStyles}>
         {/* Left Column: Text Content & Switcher */}
         <div className="hero-text-col" style={heroTextColStyles}>
-          <div style={badgeContainerStyles}>
+          <div style={badgeContainerStyles} className="hero-badge-reveal">
             <span className="meta-tag" style={badgeStyles}>{current.tag}</span>
           </div>
           
           <h1 className="display-title" style={heroHeadingStyles}>
-            WE ENGINEER<br />DIGITAL GROWTH.
+            <span style={lineWrapStyles}>
+              <span className="hero-title-word" style={wordInlineStyles}>WE</span>{' '}
+              <span className="hero-title-word" style={wordInlineStyles}>ENGINEER</span>
+            </span>
+            <br />
+            <span style={lineWrapStyles}>
+              <span className="hero-title-word" style={wordInlineStyles}>DIGITAL</span>{' '}
+              <span className="hero-title-word" style={wordInlineStyles}>GROWTH.</span>
+            </span>
           </h1>
           
           {/* Service Switcher Tabs */}
-          <div className="hero-tab-switcher">
+          <div className="hero-tab-switcher hero-switcher-reveal">
             {['code', 'brand', 'ai'].map((tabKey) => (
               <button
                 key={tabKey}
@@ -85,20 +194,26 @@ export default function Hero() {
           </div>
 
           <h3 className="dynamic-service-title">{current.title}</h3>
-          <p className="body-large dynamic-service-desc" style={heroSubtitleStyles}>
+          <p className="body-large dynamic-service-desc hero-desc-reveal" style={heroSubtitleStyles}>
             {current.desc}
           </p>
           
-          <div style={heroCtaWrapStyles}>
-            <a 
+          {/* 🧲 Magnetic CTA Action Button */}
+          <div style={heroCtaWrapStyles} className="hero-btn-reveal">
+            <motion.a 
+              ref={buttonRef}
               href="#featured-work" 
               className="btn-editorial hero-cta-btn" 
               style={heroBtnStyles}
               onClick={handleScrollToWork}
+              onMouseMove={handleButtonMouseMove}
+              onMouseLeave={handleButtonMouseLeave}
+              animate={{ x: btnCoords.x, y: btnCoords.y }}
+              transition={{ type: 'spring', stiffness: 220, damping: 14 }}
             >
               <span>{current.cta}</span>
               <ArrowDown size={15} style={{ marginLeft: '8px' }} />
-            </a>
+            </motion.a>
           </div>
         </div>
 
@@ -112,7 +227,7 @@ export default function Hero() {
                   src={tabContent.code.image} 
                   alt={tabContent.code.imgAlt} 
                   className="showcase-img" 
-                  fetchpriority="high" 
+                  fetchPriority="high" 
                 />
               </figure>
               <div className="showcase-badge">{tabContent.code.badge}</div>
@@ -365,7 +480,7 @@ export default function Hero() {
   );
 }
 
-/* Styles */
+/* Inline Styles */
 const heroSectionStyles = {
   minHeight: '100vh',
   width: '100%',
@@ -374,7 +489,41 @@ const heroSectionStyles = {
   justifyContent: 'center',
   borderBottom: '1px solid var(--color-border)',
   position: 'relative',
-  paddingTop: '72px'
+  paddingTop: '72px',
+  overflow: 'hidden'
+};
+
+const backgroundOrbsWrapperStyles = {
+  position: 'absolute',
+  top: 0,
+  left: 0,
+  width: '100%',
+  height: '100%',
+  overflow: 'hidden',
+  pointerEvents: 'none',
+  zIndex: 0
+};
+
+const redOrbStyles = {
+  position: 'absolute',
+  top: '15%',
+  right: '10%',
+  width: '280px',
+  height: '280px',
+  borderRadius: '50%',
+  backgroundColor: 'rgba(255, 46, 0, 0.05)',
+  filter: 'blur(75px)'
+};
+
+const purpleOrbStyles = {
+  position: 'absolute',
+  bottom: '15%',
+  left: '5%',
+  width: '320px',
+  height: '320px',
+  borderRadius: '50%',
+  backgroundColor: 'rgba(110, 68, 220, 0.04)',
+  filter: 'blur(90px)'
 };
 
 const heroContainerStyles = {
@@ -384,7 +533,9 @@ const heroContainerStyles = {
   flexGrow: 1,
   gap: '4rem',
   paddingTop: '1.5rem',
-  paddingBottom: '1.5rem'
+  paddingBottom: '1.5rem',
+  position: 'relative',
+  zIndex: 2
 };
 
 const heroTextColStyles = {
@@ -398,7 +549,8 @@ const heroTextColStyles = {
 const badgeContainerStyles = {
   display: 'flex',
   alignItems: 'center',
-  marginBottom: '1rem'
+  marginBottom: '1rem',
+  overflow: 'hidden'
 };
 
 const badgeStyles = {
@@ -417,13 +569,24 @@ const heroHeadingStyles = {
   lineHeight: '1.05'
 };
 
+const lineWrapStyles = {
+  display: 'inline-block',
+  overflow: 'hidden',
+  verticalAlign: 'bottom'
+};
+
+const wordInlineStyles = {
+  display: 'inline-block'
+};
+
 const heroSubtitleStyles = {
   fontFamily: 'var(--font-sans)',
   fontWeight: '400',
   lineHeight: '1.65',
   color: 'var(--color-text-secondary)',
   marginBottom: '1.75rem',
-  maxWidth: '540px'
+  maxWidth: '540px',
+  overflow: 'hidden'
 };
 
 const heroCtaWrapStyles = {
